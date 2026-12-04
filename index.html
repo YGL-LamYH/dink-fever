@@ -118,11 +118,11 @@ h1 span{display:block;color:var(--pink);text-shadow:0 0 12px #ff2fa8,0 0 36px #f
   <h2>Standings</h2>
   <p class="note" id="stNote"></p>
   <div class="scroll"><table class="tbl">
-    <thead><tr><th>#</th><th>Team</th><th title="Matches played">P</th><th>W</th><th>L</th><th title="Games won–lost">Games</th><th title="Points won–lost">Points</th><th>Pts</th></tr></thead>
+    <thead><tr><th>#</th><th>Team</th><th title="Matches played">P</th><th>W</th><th>D</th><th>L</th><th title="Games won–lost">Games</th><th title="Points won–lost">Points</th><th>Pts</th></tr></thead>
     <tbody id="stBody"></tbody>
   </table></div>
   <div class="key"><span><i style="background:var(--yel)"></i>Top two play the final</span><span><i style="background:var(--cyan)"></i>3rd and 4th play for the placing medals</span></div>
-  <p class="fine">2 Pts for each match won. Only finished matches count. Level teams are split by games difference, then points difference.</p>
+  <p class="fine">2 Pts for a win, 1 Pt each for a 3–3 draw. Only finished matches count. Level teams are split by games difference, then points difference.</p>
 </div></section>
 
 <style>
@@ -161,7 +161,7 @@ h1 span{display:block;color:var(--pink);text-shadow:0 0 12px #ff2fa8,0 0 36px #f
 </style>
 <section id="matches" class="band" style="background:#0f0d30"><div class="wrap">
   <div class="mhead"><h2>Matches</h2><div class="chips" id="chips" aria-label="Show matches for"></div></div>
-  <p class="note">Each match is 2 MD, 1 WD, 2 XD and 1 random singles. A 3–3 tie goes to a Dreambreaker.</p>
+  <p class="note">Each match is 2 MD, 1 WD, 2 XD and 1 random singles. A 3–3 match is a draw, worth 1 Pt to each team.</p>
   <div class="editnote"><p style="margin:0">Scorekeeper mode: pick the players and type each score. Changes save a couple of seconds after you stop, and show up for everyone watching.</p><button class="chip" id="copyBtn" type="button" style="margin-top:10px;color:var(--ink)">Copy all results</button></div>
   <div class="ties" id="mList"></div>
 </div></section>
@@ -193,10 +193,10 @@ h1 span{display:block;color:var(--pink);text-shadow:0 0 12px #ff2fa8,0 0 36px #f
 <section id="rules" class="band" style="background:#0f0d30"><div class="wrap">
   <h2>Tournament rules</h2>
   <div class="rules">
-    <div class="rule" style="--k:var(--cyan)"><h3>Match format</h3><ul><li><b>2</b> men's doubles (MD)</li><li><b>1</b> women's doubles (WD)</li><li><b>2</b> mixed doubles (XD)</li><li><b>1</b> random singles (MS/WS)</li><li><b>Dreambreaker</b> if the match is tied 3–3</li></ul></div>
+    <div class="rule" style="--k:var(--cyan)"><h3>Match format</h3><ul><li><b>2</b> men's doubles (MD)</li><li><b>1</b> women's doubles (WD)</li><li><b>2</b> mixed doubles (XD)</li><li><b>1</b> random singles (MS/WS)</li><li>A <b>3–3</b> match is a draw: <b>1 Pt</b> each</li></ul></div>
     <div class="rule" style="--k:var(--pink)"><h3>Doubles</h3><ul><li>Every player plays a <b>maximum of 2 doubles</b> per match</li><li>Games to <b>15 points</b></li><li>Sudden death at <b>14–14</b>: next point wins</li></ul></div>
     <div class="rule" style="--k:var(--yel)"><h3>Random singles</h3><ul><li>Draw lots for the match type: men's or women's singles</li><li>Draw lots for which player plays</li><li>WS to <b>7 points</b>, sudden death at <b>6–6</b></li><li>MS to <b>11 points</b>, sudden death at <b>10–10</b></li></ul></div>
-    <div class="rule" style="--k:#c86bff"><h3>Medals</h3><ul><li>Champions and runners up from the final</li><li>3rd and 4th placing from the placing match</li></ul></div>
+    <div class="rule" style="--k:#c86bff"><h3>Medals</h3><ul><li>Champions and runners up from the final</li><li>3rd and 4th placing from the placing match</li><li>A 3–3 final or placing match goes to the team with more total points</li></ul></div>
   </div>
 </div></section>
 
@@ -216,7 +216,7 @@ h1 span{display:block;color:var(--pink);text-shadow:0 0 12px #ff2fa8,0 0 36px #f
 <script type="application/json" id="snap">{"m1": {"lu": {"mar": {"WD1": ["Yu Thong", "Celine"]}, "san": {"WD1": ["Ai Lin", "Cai Cai"]}}}, "m2": {"lu": {"pin": {"WD1": ["Regeine", "Viviane"]}, "moj": {"WD1": ["Mindy", "Barbara"]}}}, "m3": {"lu": {"moj": {"WD1": ["Mindy", "Barbara"]}, "mar": {"WD1": ["Yu Thong", "Celine"]}}}, "m4": {"lu": {"san": {"WD1": ["Ai Lin", "Cai Cai"]}, "pin": {"WD1": ["Regeine", "Viviane"]}}}, "m5": {"lu": {"moj": {"WD1": ["Mindy", "Barbara"]}, "san": {"WD1": ["Ai Lin", "Cai Cai"]}}}, "m6": {"lu": {"mar": {"WD1": ["Yu Thong", "Celine"]}, "pin": {"WD1": ["Regeine", "Viviane"]}}}}</script>
 <script>
 {
-const WIN_PTS=2;
+const WIN_PTS=2,DRAW_PTS=1;
 const T={
   mar:{n:"Margarita",c:"#3ddc5a",p:["Yu Thong","Celine","Dennis","Aong","Hern"]},
   san:{n:"Sangria",c:"#ff4766",p:["Ai Lin","Cai Cai","Frankie","Vincent","Tinesh"]},
@@ -251,26 +251,29 @@ function tie(m,teams){
   const [a,b]=teams,d=cur(m.id),sc=d.sc||{};
   const r={a,b,wa:0,wb:0,ga:0,gb:0,pa:0,pb:0,rows:{},started:false,done:false,win:null};
   if(!a||!b)return r;
-  for(const e of [...EV.map(x=>x.k),"DB"]){
+  for(const e of EV.map(x=>x.k)){
     const s=sc[e]||{},x=num(s[a]),y=num(s[b]);
     if(x!==null||y!==null)r.started=true;
     const w=x!==null&&y!==null&&x!==y?(x>y?"a":"b"):null;
     r.rows[e]={x,y,w};
-    if(w){if(e!=="DB")w==="a"?r.wa++:r.wb++;w==="a"?r.ga++:r.gb++;r.pa+=x;r.pb+=y}
+    if(w){w==="a"?r.wa++:r.wb++;w==="a"?r.ga++:r.gb++;r.pa+=x;r.pb+=y}
   }
   if(EV.every(e=>r.rows[e.k].w)){
     if(r.wa!==r.wb){r.done=true;r.win=r.wa>r.wb?a:b}
-    else if(r.rows.DB.w){r.done=true;r.win=r.rows.DB.w==="a"?a:b}
+    else if(!m.ko){r.done=true;r.draw=true}
+    else if(r.pa!==r.pb){r.done=true;r.win=r.pa>r.pb?a:b;r.onPts=true}
+    else r.level=true;
   }
   return r;
 }
 function table(){
-  const s={};TK.forEach(k=>s[k]={k,p:0,w:0,l:0,gw:0,gl:0,pw:0,pl:0,pts:0});
+  const s={};TK.forEach(k=>s[k]={k,p:0,w:0,d:0,l:0,gw:0,gl:0,pw:0,pl:0,pts:0});
   let done=0;
   M.filter(m=>!m.ko).forEach(m=>{
     const r=tie(m,[m.a,m.b]);if(!r.done)return;done++;
     const A=s[m.a],B=s[m.b];A.p++;B.p++;
     A.gw+=r.ga;A.gl+=r.gb;B.gw+=r.gb;B.gl+=r.ga;A.pw+=r.pa;A.pl+=r.pb;B.pw+=r.pb;B.pl+=r.pa;
+    if(r.draw){A.d++;B.d++;A.pts+=DRAW_PTS;B.pts+=DRAW_PTS;return}
     const W=r.win===m.a?A:B,L=W===A?B:A;W.w++;L.l++;W.pts+=WIN_PTS;
   });
   const rows=Object.values(s).sort((x,y)=>y.pts-x.pts||(y.gw-y.gl)-(x.gw-x.gl)||(y.pw-y.pl)-(x.pw-x.pl)||y.pw-x.pw||T[x.k].n.localeCompare(T[y.k].n));
@@ -312,20 +315,20 @@ function card(c,nextId){
   const {m,teams,r}=c,[a,b]=teams,d=cur(m.id);
   if(filt!=="all"&&!teams.includes(filt))return"";
   const s=r.done?"done":r.started?"live":m.id===nextId?"next":"";
-  const badge=r.done?`${T[r.win].n} win`:r.started?"On court now":s==="next"?"Up next":"Later";
+  const badge=r.done?(r.draw?"Draw 3–3":`${T[r.win].n} win`):r.level?"Level 3–3":r.started?"On court now":s==="next"?"Up next":"Later";
   let head;
   if(m.ko&&editing){
     const ks=(f,v)=>`<select id="ko-${m.id}-${f}" data-m="${m.id}" data-k="ko" data-t="${f}" aria-label="${m.t} team"><option value="">${ORD[m.ko[f==="ta"?0:1]]} place</option>${TK.map(k=>`<option value="${k}"${k===v?" selected":""}>${T[k].n}</option>`).join("")}</select>`;
     head=`<div>${ks("ta",a)}</div><div class="big">vs</div><div>${ks("tb",b)}</div>`;
   }else{
     const ph=i=>`<span class="tn ph ${i?"tb":""}">${ORD[m.ko[i]]} place</span>`;
-    head=`<div>${a?tn(a,"",r.win===a):ph(0)}</div><div class="big">${r.started?`${r.wa}–${r.wb}${r.rows.DB&&r.rows.DB.w?"<small>after Dreambreaker</small>":""}`:"vs"}</div><div>${b?tn(b,"tb",r.win===b):ph(1)}</div>`;
+    head=`<div>${a?tn(a,"",r.win===a):ph(0)}</div><div class="big">${r.started?`${r.wa}–${r.wb}${r.onPts?"<small>won on total points</small>":r.draw?"<small>draw · 1 Pt each</small>":""}`:"vs"}</div><div>${b?tn(b,"tb",r.win===b):ph(1)}</div>`;
   }
   let body;
   if(!a||!b)body=`<div class="empty">Teams are set when the group stage ends${editing?" — or pick them above":""}.</div>`;
   else{
-    const showDB=(r.wa===3&&r.wb===3)||r.rows.DB.x!==null||r.rows.DB.y!==null;
-    body=EV.map(e=>row(m,e,a,b,r,d)).join("")+(showDB?row(m,{k:"DB",d:0},a,b,r,d):"");
+    body=EV.map(e=>row(m,e,a,b,r,d)).join("");
+    if(r.level)body+='<p class="warn">3–3 and level on total points too. The organisers need to decide this one.</p>';
     const warn=[];
     [a,b].forEach(t=>{const n={};EV.filter(e=>e.d===2).forEach(e=>new Set(names(d,t,e.k).filter(Boolean)).forEach(p=>n[p]=(n[p]||0)+1));
       for(const p in n)if(n[p]>2)warn.push(`${esc(p)} (${T[t].n}) is down for ${n[p]} doubles — the max is 2.`)});
@@ -339,7 +342,7 @@ function teamCard(k,comp,st){
   const ties=comp.filter(c=>c.teams.includes(k));
   const cols=ties.map(c=>{const o=c.teams[0]===k?c.teams[1]:c.teams[0];const res=c.r.done?(c.r.win===k?" · Won":" · Lost"):"";return `<th scope="col">${c.m.t}<small>v ${T[o].n}${res}</small></th>`}).join("");
   const rows=EV.map(e=>`<tr><th scope="row">${e.k==="SG"?"MS/WS":e.k}</th>${ties.map(c=>{const n=names(cur(c.m.id),k,e.k).filter(Boolean);return `<td>${n.length?n.map(esc).join(" / "):'<span class="tbc">TBC</span>'}</td>`}).join("")}</tr>`).join("");
-  return `<article class="team" style="--c:${t.c}"><header><h3>Team ${t.n}</h3><div class="rec">${me.p?`${ORD[pos]} · ${me.w} won, ${me.l} lost`:"No matches finished yet"}</div></header>
+  return `<article class="team" style="--c:${t.c}"><header><h3>Team ${t.n}</h3><div class="rec">${me.p?`${ORD[pos]} · ${me.w} won, ${me.d?me.d+" drawn, ":""}${me.l} lost`:"No matches finished yet"}</div></header>
 <ul class="roster">${t.p.map(p=>`<li>${esc(p)}</li>`).join("")}</ul>
 <div class="scroll"><table class="lu"><thead><tr><th>Event</th>${cols}</tr></thead><tbody>${rows}</tbody></table></div></article>`;
 }
@@ -349,7 +352,7 @@ function render(){
   if(act&&act.tagName==="INPUT"&&act.closest("#mList")&&act.value!==act.defaultValue){dirty=true;return}
   dirty=false;
   const fid=act&&act.id,st=table();
-  $("stBody").innerHTML=st.rows.map((r,i)=>`<tr><td>${i+1}</td><td><span style="--c:${T[r.k].c}"><i class="sw"></i>${T[r.k].n}</span></td><td>${r.p}</td><td>${r.w}</td><td>${r.l}</td><td>${r.gw}–${r.gl}</td><td>${r.pw}–${r.pl}</td><td class="pts">${r.pts}</td></tr>`).join("");
+  $("stBody").innerHTML=st.rows.map((r,i)=>`<tr><td>${i+1}</td><td><span style="--c:${T[r.k].c}"><i class="sw"></i>${T[r.k].n}</span></td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gw}–${r.gl}</td><td>${r.pw}–${r.pl}</td><td class="pts">${r.pts}</td></tr>`).join("");
   $("stNote").textContent=st.complete?"Group stage complete. The top two meet in the final.":st.done?`${st.done} of 6 group matches finished.`:"No matches finished yet. The table fills in as each match ends.";
   const comp=M.map(m=>{const teams=m.ko?koTeams(m,st):[m.a,m.b];return {m,teams,r:tie(m,teams)}});
   const nxt=comp.find(c=>!c.r.done);
@@ -450,7 +453,6 @@ async function runDemo(){
       p.sc={[e.k]:{[a]:aw?to:l,[b]:aw?l:to}};push(p);aw?wa++:wb++;
       await wait(700);
     }
-    if(wa===wb){const aw=R()<.5,l=10+Math.floor(R()*10);push({sc:{DB:{[a]:aw?21:l,[b]:aw?l:21}}});await wait(900)}
     await wait(900);
   }
   if(run===demoRun)window.scrollTo({top:0,behavior:RM?"auto":"smooth"});
