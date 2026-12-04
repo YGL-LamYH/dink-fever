@@ -88,6 +88,12 @@ h1 span{display:block;color:var(--pink);text-shadow:0 0 12px #ff2fa8,0 0 36px #f
 .ebtn{margin-left:auto;flex:none;min-height:44px;padding:0 18px;border-radius:99px;border:2px solid var(--yel);background:transparent;color:var(--yel);font-weight:700;cursor:pointer}
 .ebtn[aria-pressed=true]{background:var(--yel);color:#1d1240}
 </style>
+<style>
+.demo{background:var(--pink);color:#fff;padding:12px max(5vw,16px);display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:center;font-weight:600;text-align:center}
+.demo button,.demo a{min-height:44px;padding:0 18px;border-radius:99px;border:2px solid #fff;background:transparent;color:#fff;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+.demo button{background:#fff;color:#c4127a}.demo[hidden]{display:none}
+</style>
+<div class="demo" id="demoBar" hidden><span>Demo: a made-up tournament playing on this screen only. Real scores aren't affected.</span><button type="button" id="demoReplay">Replay demo</button><a href="./">Back to live scores</a></div>
 <nav class="nav"><div class="navin">
   <a href="#standings">Standings</a><a href="#matches">Matches</a><a href="#teams">Teams</a><a href="#rules">Rules</a>
   <button class="ebtn" id="editBtn" aria-pressed="false">Scorekeeper mode</button>
@@ -233,11 +239,11 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num=v=>typeof v==="number"&&isFinite(v)?v:null;
 const isT=k=>typeof k==="string"&&Object.prototype.hasOwnProperty.call(T,k);
-const NTFY="https://ntfy.sh/dinkfever-b34433ced5861651d1d2",CK="df-log-dinkfever-b34433ced5861651d1d2";
+const NTFY="https://ntfy.sh/dinkfever-b34433ced5861651d1d2",CK="df-log-dinkfever-b34433ced5861651d1d2",DEMO=location.hash==="#demo";
 let editing=false,dirty=false,filt="all",docs={},log=[],lastAt=0,conn=false;
 const seen=new Set(),pend=[],buf={};
 try{const f=localStorage.getItem("df-filter");if(f==="all"||isT(f))filt=f}catch(e){}
-try{const c=JSON.parse(localStorage.getItem(CK)||"[]");if(Array.isArray(c))c.forEach(e=>{if(e&&typeof e.id==="string"&&!seen.has(e.id)){seen.add(e.id);log.push(e.x);lastAt=Math.max(lastAt,+e.at||0)}})}catch(e){}
+if(!DEMO)try{const c=JSON.parse(localStorage.getItem(CK)||"[]");if(Array.isArray(c))c.forEach(e=>{if(e&&typeof e.id==="string"&&!seen.has(e.id)){seen.add(e.id);log.push(e.x);lastAt=Math.max(lastAt,+e.at||0)}})}catch(e){}
 const cur=id=>docs[id]||{};
 const names=(d,t,e)=>{const v=((d.lu||{})[t]||{})[e];return Array.isArray(v)?v.map(x=>typeof x==="string"?x:""):[]};
 
@@ -420,21 +426,55 @@ $("copyBtn").addEventListener("click",async()=>{
 });
 
 rebuild();render();
-let es=null,pollT=null,opened=false;
-async function poll(){
-  try{const r=await fetch(NTFY+"/json?poll=1&since=all");if(!r.ok)throw r.status;
-    (await r.text()).split("\n").forEach(l=>l.trim()&&onMsg(l));
-    conn=true;setPill("on","Live scores"+stamp());
-  }catch(e){conn=false;setPill("off","Can't reach live scores right now"+(lastAt?". Showing the last update you received.":"."))}
+addEventListener("hashchange",()=>{if(location.hash==="#demo"&&!DEMO)location.reload()});
+let demoRun=0;
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function lineup(t){const p=T[t].p;return{MD1:[p[2],p[3]],WD1:[p[0],p[1]],MD2:[p[4],p[2]],XD1:[p[3],p[0]],XD2:[p[4],p[1]]}}
+async function runDemo(){
+  const run=++demoRun,wait=ms=>new Promise(r=>setTimeout(r,ms)),R=Math.random;
+  log=[];rebuild();render();window.scrollTo({top:0,behavior:RM?"auto":"smooth"});await wait(1500);
+  const str={};TK.forEach(k=>str[k]=.3+R()*.4);
+  for(const m of M){
+    if(run!==demoRun)return;
+    const [a,b]=m.ko?koTeams(m,table()):[m.a,m.b];if(!a||!b)continue;
+    const push=p=>{if(run===demoRun){log.push({v:1,m:m.id,p});rebuild();render()}};
+    push({lu:{[a]:lineup(a),[b]:lineup(b)}});
+    const el=$("tie-"+m.id);if(el)el.scrollIntoView({behavior:RM?"auto":"smooth",block:"center"});
+    await wait(900);
+    let wa=0,wb=0;
+    for(const e of EV){
+      if(run!==demoRun)return;
+      let to=15;const p={};
+      if(e.k==="SG"){const k=R()<.5?"MS":"WS";to=k==="MS"?11:7;const pl=t=>k==="WS"?T[t].p[Math.floor(R()*2)]:T[t].p[2+Math.floor(R()*3)];p.sg=k;p.lu={[a]:{SG:[pl(a)]},[b]:{SG:[pl(b)]}}}
+      const aw=R()<str[a]/(str[a]+str[b]),l=R()<.15?to-1:2+Math.floor(R()*(to-4));
+      p.sc={[e.k]:{[a]:aw?to:l,[b]:aw?l:to}};push(p);aw?wa++:wb++;
+      await wait(700);
+    }
+    if(wa===wb){const aw=R()<.5,l=10+Math.floor(R()*10);push({sc:{DB:{[a]:aw?21:l,[b]:aw?l:21}}});await wait(900)}
+    await wait(900);
+  }
+  if(run===demoRun)window.scrollTo({top:0,behavior:RM?"auto":"smooth"});
 }
-function startPolling(){if(pollT)return;if(es)es.close();poll();pollT=setInterval(poll,15000)}
-if("EventSource" in window){
-  es=new EventSource(NTFY+"/sse?since=all");
-  es.onopen=()=>{opened=true;conn=true;setPill("on","Live scores"+stamp())};
-  es.onmessage=e=>onMsg(e.data);
-  es.onerror=()=>{conn=false;setPill("off","Reconnecting to live scores…");if(!opened)startPolling()};
-}else startPolling();
-setTimeout(()=>{if(!opened)startPolling()},8000);
+if(DEMO){
+  $("demoBar").hidden=false;$("editBtn").hidden=true;setPill("off","Demo, not real scores");
+  $("demoReplay").addEventListener("click",runDemo);runDemo();
+}else{
+let es=null,pollT=null,opened=false;
+  async function poll(){
+    try{const r=await fetch(NTFY+"/json?poll=1&since=all");if(!r.ok)throw r.status;
+      (await r.text()).split("\n").forEach(l=>l.trim()&&onMsg(l));
+      conn=true;setPill("on","Live scores"+stamp());
+    }catch(e){conn=false;setPill("off","Can't reach live scores right now"+(lastAt?". Showing the last update you received.":"."))}
+  }
+  function startPolling(){if(pollT)return;if(es)es.close();poll();pollT=setInterval(poll,15000)}
+  if("EventSource" in window){
+    es=new EventSource(NTFY+"/sse?since=all");
+    es.onopen=()=>{opened=true;conn=true;setPill("on","Live scores"+stamp())};
+    es.onmessage=e=>onMsg(e.data);
+    es.onerror=()=>{conn=false;setPill("off","Reconnecting to live scores…");if(!opened)startPolling()};
+  }else startPolling();
+  setTimeout(()=>{if(!opened)startPolling()},8000);
+}
 }
 </script>
 </body>
